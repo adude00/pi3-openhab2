@@ -7,10 +7,18 @@ rule "MQTT Connect Failed → Prowl Notification"
 when
     Channel 'logreader:reader:mqttlog:newCustomEvent' triggered
 then
-    errorCount = errorCount + 1
     val matchedLine = receivedEvent.toString
 
-    logInfo("MQTTAlert", "Triggered #" + errorCount + " - " + matchedLine)
+    // Ignore alert output already forwarded into aggregated.log, including
+    // nested messages produced by the previous version of this rule.
+    if (matchedLine.contains("Triggered #")) {
+        return;
+    }
+
+    errorCount = errorCount + 1
+
+    // Never echo the matching text into a log monitored by this rule.
+    logInfo("MQTTAlert", "MQTT connection failure counted #" + errorCount)
 
     val now = ZonedDateTime.now()
 
