@@ -43,6 +43,17 @@ rule "One startup rule to rule them all"
     tsCamera2Running.sendCommand(OFF)
     logInfo("tsCamera2Wait","System started: Turning off tsCamera2Wait and tsCamera2Running")
 
+    // tsCamera1Sensor / tsCamera2Sensor (riferimento di temperatura dei termostati):
+    // 1/2 = sensore singolo, 3 = Media. Default solo se lo stato non e' gia' impostato.
+    if (!(tsCamera1Sensor.state instanceof Number)) {
+      tsCamera1Sensor.postUpdate(3)
+      logInfo("STARTUP", "tsCamera1Sensor: nessuno stato, imposto 3 (Media bs02/bs06)")
+    }
+    if (!(tsCamera2Sensor.state instanceof Number)) {
+      tsCamera2Sensor.postUpdate(3)
+      logInfo("STARTUP", "tsCamera2Sensor: nessuno stato, imposto 3 (Media bs01/bs14)")
+    }
+
     // Gli item "Stato ... ON/OFF" delle scene (group gSceneHvacPower) hanno default ON (ACCENDI),
     // cosi' il comportamento resta identico a prima dell'introduzione di quegli item.
     // NB: questa rule gira anche ad ogni reload dei .rules: impostiamo il default solo dove lo stato non e' gia' deciso.

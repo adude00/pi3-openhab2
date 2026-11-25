@@ -4,6 +4,14 @@ Switch tsCamera1  		"Termostato Camera1 [%s]"       <heating>       (gtsCamera1,
 Number tsCamera1sp  		"Setpoint tsCamera1 [%.1f °C]"  <smiley>      	(gtsCamera1,gInflux) 
 Number tsCamera1hs  		"Isteresi tsCamera1 [%.1f °C]"  <flowpipe>    	(gtsCamera1)
 
+// Riferimento di temperatura usato dal termostato:
+//   1 = Armadio (bs02_temperature)
+//   2 = Letto   (bs06_temperature)
+//   3 = Media   (media delle due)
+// NB: prima questo termostato riutilizzava tsSoggSensor (item del soggiorno,
+// con valori e significati diversi): ora ha un item proprio.
+Number tsCamera1Sensor	"Riferimento"		<zoom>		(gtsCamera1)
+
 
 Number tsCamera1WaitMins	"Minutes to Wait [%s]"		<time> 		(gtsCamera1)
 Number tsCamera1MaxTemp	        "Temperatura Max [%.1f °C]"	<temperature_hot> (gtsCamera1)

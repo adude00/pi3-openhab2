@@ -4,6 +4,17 @@ Switch tsCamera2  		"Termostato Camera2 [%s]"       <heating>       (gtsCamera2,
 Number tsCamera2sp  		"Setpoint tsCamera2 [%.1f °C]"  <smiley>      	(gtsCamera2,gInflux) 
 Number tsCamera2hs  		"Isteresi tsCamera2 [%.1f °C]"  <flowpipe>    	(gtsCamera2)
 
+// Riferimento di temperatura usato dal termostato:
+//   1 = Alto   (bs01_temperature, letto sopra)
+//   2 = Basso  (bs14_temperature, letto sotto)
+//   3 = Media  (media delle due)
+Number tsCamera2Sensor	"Riferimento"		<zoom>		(gtsCamera2)
+
+// Media delle temperature dei due sensori della stanza (letto sopra + letto sotto),
+// aggiornata da rules/media-camera2.rules.
+// Sostituisce esp02 (vicino a una fonte di calore, legge alto) nella pagina Camera 2.
+Number avgCamera2Temp	"Media Camera2 [%.1f °C]"	<temperature>	(gTemp,gChartCamera2T)
+
 
 Number tsCamera2WaitMins	"Minutes to Wait [%s]"		<time> 		(gtsCamera2)
 Number tsCamera2WaitMaxTemp	"Temperatura Max [%.1f °C]"	<temperature_hot> (gtsCamera2)

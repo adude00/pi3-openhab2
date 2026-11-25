@@ -10,7 +10,7 @@
 //    shelly01_Power        - Compressor power draw in Watts
 //    bs02_temperature      - Sensor 1 temperature
 //    bs06_temperature      - Sensor 2 temperature
-//    tsSoggSensor          - Sensor selection: 1=bs02, 2=bs06, 3=average
+//    tsCamera1Sensor       - Sensor selection: 1=bs02, 2=bs06, 3=average
 //    tsCamera1             - Thermostat master ON/OFF
 //    tsCamera1sp           - Setpoint (target temperature)
 //    tsCamera1hs           - Hysteresis band
@@ -173,13 +173,25 @@ then
         val Boolean compressorIsRunning = (shelly01_Power.state as Number) >= COMPRESSOR_IDLE_W
 
         // --- Read room temperature (sensor selection) -------------------
-        var Number curTemp
-        if (tsSoggSensor.state == 1)
-            curTemp = bs02_temperature.state as Number
-        if (tsSoggSensor.state == 2)
-            curTemp = bs06_temperature.state as Number
-        if (tsSoggSensor.state == 3)
-            curTemp = ((bs02_temperature.state as DecimalType) + (bs06_temperature.state as DecimalType)) / 2
+        // tsCamera1Sensor: 1 = bs02 (armadio), 2 = bs06 (letto), 3 = media of both
+        val Number tempArmadio = bs02_temperature.state as DecimalType
+        val Number tempLetto   = bs06_temperature.state as DecimalType
+        var Number curTemp = null
+
+        if (tsCamera1Sensor.state == 1)
+            curTemp = tempArmadio
+        if (tsCamera1Sensor.state == 2)
+            curTemp = tempLetto
+        if (tsCamera1Sensor.state == 3 && tempArmadio !== null && tempLetto !== null)
+            curTemp = ((tempArmadio + tempLetto) / 2)
+
+        // Selected reference not available (item UNDEF / sensor offline):
+        // skip this cycle instead of blowing up on a null.
+        if (curTemp === null) {
+            logWarn("tsCamera1", "No reference temperature available (tsCamera1Sensor=" + tsCamera1Sensor.state + ", bs02=" + tempArmadio + ", bs06=" + tempLetto + "): skipping this cycle.")
+            tsCamera1Running.sendCommand(OFF)
+            return;
+        }
 
         // --- Determine thermal state ------------------------------------
         val Boolean tooCold = (curTemp + hysteresis) < setpoint

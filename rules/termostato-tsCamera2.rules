@@ -53,14 +53,33 @@ end
 rule "tsCamera2 Wait"
 when
     Item tsCamera2 changed from OFF to ON or
-    Item esp02_Temp changed or
+    Item bs01_temperature changed or
+    Item bs14_temperature changed or
+    Item tsCamera2Sensor changed or
     Item tsCamera2sp changed or
     Item tsCamera2hs changed
 then
   // EDIT HERE
 
-  // Sensor to check against
-  var Number cur_temp 	= esp02_Temp.state as Number
+  // Sensor to check against - chosen with tsCamera2Sensor:
+  //   1 = Alto (bs01)   2 = Basso (bs14)   3 = Media of both
+  var Number tempAlto  = bs01_temperature.state as DecimalType
+  var Number tempBasso = bs14_temperature.state as DecimalType
+  var Number cur_temp  = null
+
+  if (tsCamera2Sensor.state == 1)
+    cur_temp = tempAlto
+  if (tsCamera2Sensor.state == 2)
+    cur_temp = tempBasso
+  if (tsCamera2Sensor.state == 3 && tempAlto !== null && tempBasso !== null)
+    cur_temp = ((tempAlto + tempBasso) / 2)
+
+  // Selected reference not available (item UNDEF / sensor offline):
+  // skip this cycle instead of blowing up on a null.
+  if (cur_temp === null) {
+    logWarn("tsCamera2", "No reference temperature available (tsCamera2Sensor=" + tsCamera2Sensor.state + ", bs01=" + tempAlto + ", bs14=" + tempBasso + "): skipping this cycle.")
+    return;
+  }
 
   // AC Temp to use - Use find and replace
   var Number acTemp	= climaCamera2_Temp.state as Number

@@ -1200,10 +1200,11 @@ sitemap default label="Casa"
           Frame label="Thermostat" {
             Switch    item=tsCamera1
             Setpoint  item=tsCamera1sp minValue=17  maxValue=29 step=0.1
+            Setpoint  item=tsCamera1hs              minValue=0   maxValue=3  step=0.1  icon=settings
+            Selection item=tsCamera1Sensor          mappings=[1='bs02 - Armadio', 2='bs06 - Letto', 3='Media']
           }
 
           Frame label="A/C Auto Conf" {
-            Setpoint  item=tsCamera1hs              minValue=0   maxValue=3  step=0.1  icon=settings
             Setpoint  item=tsCamera1MaxTemp         minValue=16  maxValue=30 step=1    icon=flowpipe
             Setpoint  item=tsCamera1MinTemp         minValue=16  maxValue=30 step=1    icon=returnpipe
             Setpoint  item=tsCamera1Step            minValue=0.5 maxValue=3  step=0.5  icon=line
@@ -1216,11 +1217,7 @@ sitemap default label="Casa"
             Switch    item=tsCamera1Override        icon=settings
             Switch    item=tsCamera1PowerOff
           }
-		  
-          Frame label="Extra" {
-            Selection item=tsSoggSensor             mappings=[1='bs02 - Armadio', 2='bs06 - Letto', 3='Media']
-          }
-
+          
           Frame label="A/C Auto DEBUG"  {
             Switch    item=tsCamera1Wait
             Setpoint  item=tsCamera1WaitMins        label="Minutes to Wait: [%.0f]" minValue=0  maxValue=60 step=1
@@ -1325,25 +1322,25 @@ sitemap default label="Casa"
     } // CHIUSO Text Camera 1
 
 
-    Text item=esp02_Temp label="P1 - Camera 2" icon=girl_3 {
+    Text item=avgCamera2Temp label="P1 - Camera 2" icon=girl_3 {
       Frame label="Termostato" {
 	Switch    item=tsCamera2
 	Text      item=tsCamera2sp {
 
 	  Frame label="Temperature reali" {
 	        Text      item=bs01_temperature   label="Alto (bs01): Temperatura"
-	        Text      item=esp02_Temp         label="Cassettiera (esp02): Temperatura"
+	        Text      item=avgCamera2Temp   label="Media (bs01+bs14): Temperatura"
 	        Text      item=bs14_temperature   label="Basso (bs14): Temperatura"
 	  }
 	  Frame label="Umidità reali" {
 	        Text      item=bs01_humidity      label="Alto (bs01): Umidità"
-	        Text      item=esp02_Humid        label="Cassettiera (esp02): Umidità"
 	        Text      item=bs14_humidity      label="Basso (bs14): Umidità"
 	  }
 	  Frame label="Termostato - Basic" {
 	    Switch    item=tsCamera2
 	    Setpoint  item=tsCamera2sp	minValue=16 maxValue=28 step=0.2
 	    Setpoint  item=tsCamera2hs	minValue=0  maxValue=3  step=0.1
+	    Selection item=tsCamera2Sensor		mappings=[1='Alto (bs01)', 2='Basso (bs14)', 3='Media']
 	  }
 	  Frame label="Termostato - Advanced" {
 	    Setpoint  item=tsCamera2WaitMins 		minValue=1   maxValue=20  step=1
@@ -1367,12 +1364,11 @@ sitemap default label="Casa"
       } // CHIUSO FRAME Termostato
 	  Frame label="Temperature reali" {
 	        Text      item=bs01_temperature   label="Alto (bs01): Temperatura"
-	        Text      item=esp02_Temp         label="Cassettiera (esp02): Temperatura"
+	        Text      item=avgCamera2Temp   label="Media (bs01+bs14): Temperatura"
 	        Text      item=bs14_temperature   label="Basso (bs14): Temperatura"
 	  }
 	  Frame label="Umidità reali" {
 	        Text      item=bs01_humidity      label="Alto (bs01): Umidità"
-	        Text      item=esp02_Humid        label="Cassettiera (esp02): Umidità"
 	        Text      item=bs14_humidity      label="Basso (bs14): Umidità"
 	  }
       Frame label="Condizionatore" {

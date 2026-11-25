@@ -1,0 +1,43 @@
+import java.text.DecimalFormat
+
+// ============================================================
+//  Media Camera 2 - average of the two room sensors
+//
+//  bs01_temperature (letto sopra) + bs14_temperature (letto sotto)
+//  -> avgCamera2Temp
+//
+//  esp02 sits next to a heat source and reads too high, so it is no
+//  longer used/displayed for Camera 2; this average is what the page
+//  shows instead. Kept as a plain mean (no smoothing) so it always
+//  matches what the thermostat uses for its "Media" reference
+//  (tsCamera2Sensor = 3).
+//
+//  Items used:
+//    bs01_temperature  - top bed sensor
+//    bs14_temperature  - bottom bed sensor
+//    avgCamera2Temp    - output (Number, persisted by mapdb)
+// ============================================================
+
+rule "Media Camera2 (bs01 + bs14)"
+when
+    Item bs01_temperature changed or
+    Item bs14_temperature changed
+then
+    var Number tempAlto  = bs01_temperature.state as DecimalType
+    var Number tempBasso = bs14_temperature.state as DecimalType
+
+    // One sensor offline: keep the last good value instead of publishing garbage.
+    // Logged only while we have never produced a value, so an offline BLE sensor
+    // does not spam the log (logreader turns WARN lines into notifications).
+    if (tempAlto === null || tempBasso === null) {
+        if (!(avgCamera2Temp.state instanceof DecimalType))
+            logWarn("avgCamera2", "Cannot compute average yet: bs01=" + tempAlto + ", bs14=" + tempBasso)
+        return;
+    }
+
+    // Published with 1 decimal, like rules/media-soggiorno.rules does: the BLE
+    // sensors report 2 decimals, so an unrounded mean would create a new event
+    // (and a mapdb write) on every tiny fluctuation.
+    val DecimalFormat df = new DecimalFormat("#.#")
+    avgCamera2Temp.postUpdate(Double::valueOf(df.format(((tempAlto + tempBasso) / 2).doubleValue)))
+end
