@@ -1,0 +1,221 @@
+val String LOG = "Scene11"
+
+// ============================================================================
+// Scene 11 - Lezione (P1 - Sala Giochi)   vedi items/scene11.items
+//
+// Avvio (Item Scene11 -> ON):
+//   1. salva lo setpoint attuale di spGiochi
+//   2. accende cl02_metapower (il termosifone della Sala Giochi)
+//   3. imposta spGiochi a Scene11Condition1temp
+//   4. segna la fine in Scene11EndsAt (now + Scene11Condition1mins, default 60)
+//
+// Chiusura (regola "Scene11 - Fine Lezione"):
+//   1. ripristina lo setpoint salvato
+//   2. spegne cl02_metapower
+//
+// La chiusura arriva sempre dalla STESSA regola, attraverso l'item trigger
+// Scene11TrigEnd, cosi' la lezione non puo' finire due volte:
+//   - "Scene11 - Scadenza": gira ogni minuto e confronta l'ora con Scene11EndsAt
+//   - Scene11Stop: "ferma ora"
+//   - "Scene11 - Default": riavvio di openHAB con una lezione in corso senza
+//     un orario di fine valido
+//
+// Se Scene11 viene riaccesa mentre la lezione e' gia' in corso non viene
+// riavviata: la fine viene spostata piu' avanti di Scene11Step minuti
+// (default 30): 60 -> 90 -> 120 ...
+//
+// NB: i "return" sono scritti `return;` perche' nel Rules DSL (Xbase) un
+// `return` senza punto e virgola si prende come valore l'istruzione successiva:
+// la guardia `if (...) return` smetterebbe semplicemente di funzionare.
+// ============================================================================
+
+rule "Scene11 - Default"
+when
+    System reached start level 100
+then
+  if (Scene11Active.state !== ON && Scene11Active.state !== OFF) {
+    Scene11Active.postUpdate(ON)
+    logInfo(LOG,"Default: Scene11Active = ON")
+  }
+  if (!(Scene11Condition1temp.state instanceof Number)) {
+    Scene11Condition1temp.postUpdate(22)
+    logInfo(LOG,"Default: temperatura lezione = 22.0 C")
+  }
+  if (!(Scene11Condition1mins.state instanceof Number)) {
+    Scene11Condition1mins.postUpdate(60)
+    logInfo(LOG,"Default: durata lezione = 60 minuti")
+  }
+  if (!(Scene11Step.state instanceof Number)) {
+    Scene11Step.postUpdate(30)
+    logInfo(LOG,"Default: extra per ogni click = 30 minuti")
+  }
+
+  // Riavvio durante una lezione: Scene11EndsAt e' stato ripristinato da mapdb,
+  // quindi la regola "Scene11 - Scadenza" portera' a termine la lezione
+  // all'orario previsto (o al minuto successivo se l'orario e' gia' passato).
+  // Senza un orario di fine valido non sappiamo cosa ripristinare: chiudiamo.
+  if (Scene11Running.state === ON) {
+    if (Scene11EndsAt.state instanceof DateTimeType) {
+      logInfo(LOG,"Riavvio con lezione in corso: fine prevista " +
+        (Scene11EndsAt.state as DateTimeType).format("%1$td/%1$tm %1$tH:%1$tM"))
+    } else {
+      logWarn(LOG,"Riavvio con lezione in corso ma senza orario di fine: la chiudo subito")
+      createTimer(now.plusSeconds(30), [ |
+        Scene11TrigEnd.sendCommand(ON)
+      ])
+    }
+  }
+end
+
+
+rule "Scene11 - Lezione"
+when
+    Item Scene11 changed to ON
+then
+  // Come le altre scene, l'item si rispegne da solo.
+  createTimer(now.plusSeconds(15), [ |
+    Scene11.sendCommand(OFF)
+  ])
+
+  if (Scene11Active.state === OFF) {
+    logInfo(LOG,"Scene11Active == OFF: ignoro il comando")
+    return;
+  }
+
+  val prowl = getActions("prowl", "prowl:broker:mybroker")
+
+  // ----------------------------------------------------------------------
+  // La lezione e' gia' in corso: non la riavvio, la allungo di Scene11Step.
+  // ----------------------------------------------------------------------
+  if (Scene11Running.state === ON) {
+    val step = (Scene11Step.state as Number).intValue
+    var base = now
+    if (Scene11EndsAt.state instanceof DateTimeType) {
+      val ends = (Scene11EndsAt.state as DateTimeType).getZonedDateTime(ZoneId.systemDefault())
+      if (ends.isAfter(now)) base = ends   // sicurezza: mai nel passato
+    }
+    val newEnds = new DateTimeType(base.plusMinutes(step))
+    Scene11EndsAt.postUpdate(newEnds)
+    val endTxt = newEnds.format("%1$td/%1$tm %1$tH:%1$tM")
+    logInfo(LOG,"Lezione gia' in corso: + " + step + " minuti. Nuova fine: " + endTxt)
+    if (prowl !== null) prowl.pushNotification("Scene11 - Lezione", "+" + step + " minuti, fine " + endTxt)
+    return;
+  }
+
+  // ----------------------------------------------------------------------
+  // Nuova lezione.
+  // ----------------------------------------------------------------------
+  val mins = (Scene11Condition1mins.state as Number).intValue
+  val temp = (Scene11Condition1temp.state as Number).floatValue
+
+  val newEnds = new DateTimeType(now.plusMinutes(mins))
+  Scene11EndsAt.postUpdate(newEnds)
+  Scene11Running.postUpdate(ON)
+  val endTxt = newEnds.format("%1$td/%1$tm %1$tH:%1$tM")
+
+  logInfo(LOG,"Scena LEZIONE: iniziata - " + temp + "C per " + mins + " minuti, fine " + endTxt)
+  if (prowl !== null) prowl.pushNotification("Scene11 - Lezione", "Sala Giochi: " + temp + "C per " + mins + " min, fine " + endTxt)
+
+  // 1 - Memorizza il setpoint attuale del termostato (0 = nessuno salvato)
+  if (spGiochi.state instanceof Number) {
+    val oldTemp = spGiochi.state as Number
+    Scene11SavedTemp.postUpdate(oldTemp)
+    logInfo(LOG,"Setpoint attuale salvato: " + oldTemp)
+  } else {
+    Scene11SavedTemp.postUpdate(0)
+    logWarn(LOG,"spGiochi non ha uno stato numerico: alla fine non ripristinero' nulla")
+  }
+
+  // 2 - Accende il termosifone della Sala Giochi (la sequenza di accensione
+  //     di cl02_metapower accende shelly07_R1, il relais e poi tsGiochi)
+  if (cl02_metapower.state === ON) {
+    logInfo(LOG,"cl02_metapower era gia' acceso: lo lascio acceso")
+  } else {
+    cl02_metapower.sendCommand(ON)
+    logInfo(LOG,"cl02_metapower acceso")
+  }
+
+  // 3 - Imposta la temperatura della lezione.
+  //     Qualche secondo dopo l'accensione: "Termostato Giochi" gira ad ogni
+  //     variazione di spGiochi/tsGiochi, quindi l'effetto e' immediato.
+  createTimer(now.plusSeconds(10), [ |
+    logInfo(LOG,"Imposto spGiochi = " + temp)
+    spGiochi.sendCommand(temp)
+  ])
+end
+
+
+rule "Scene11 - Scadenza"
+when
+    Time cron "0 0/1 * * * ?"   // ogni minuto, al secondo 0
+then
+  if (Scene11Running.state !== ON) {
+    return;
+  }
+  if (!(Scene11EndsAt.state instanceof DateTimeType)) {
+    logWarn(LOG,"Lezione in corso ma Scene11EndsAt non e' impostato: chiudo")
+    Scene11TrigEnd.sendCommand(ON)
+    return;
+  }
+  val ends = (Scene11EndsAt.state as DateTimeType).getZonedDateTime(ZoneId.systemDefault())
+  if (now.isBefore(ends)) {
+    return;
+  }
+
+  logInfo(LOG,"Orario di fine lezione raggiunto")
+  Scene11TrigEnd.sendCommand(ON)
+end
+
+
+rule "Scene11 - Ferma Ora"
+when
+    Item Scene11Stop received command ON
+then
+  Scene11Stop.postUpdate(OFF)
+  if (Scene11Running.state !== ON) {
+    logInfo(LOG,"Stop richiesto, ma nessuna lezione in corso")
+    return;
+  }
+  logInfo(LOG,"Fine lezione richiesta dall'utente")
+  Scene11TrigEnd.sendCommand(ON)
+end
+
+
+rule "Scene11 - Fine Lezione"
+when
+    Item Scene11TrigEnd received command ON
+then
+  Scene11TrigEnd.postUpdate(OFF)
+
+  if (Scene11Running.state !== ON) {
+    logWarn(LOG,"Fine richiesta, ma la lezione non risulta in corso: niente da fare")
+    return;
+  }
+  Scene11Running.postUpdate(OFF)
+  // NB: Scene11EndsAt NON viene azzerato: nel Rules DSL non esiste lo stato
+  // "Uninitialized" runtime. Viene ignorato perche' tutto dipende da
+  // Scene11Running, quindi il suo valore residuo e' solo cosmetico.
+  logInfo(LOG,"Scena LEZIONE: finita, ripristino il termostato")
+
+  // 1 - Ripristina il setpoint che il termostato aveva prima della lezione
+  if (Scene11SavedTemp.state instanceof Number && (Scene11SavedTemp.state as Number).floatValue > 0) {
+    logInfo(LOG,"Ripristino spGiochi = " + Scene11SavedTemp.state)
+    spGiochi.sendCommand(Scene11SavedTemp.state as Number)
+  } else {
+    logWarn(LOG,"Nessun setpoint salvato: spGiochi resta al valore attuale")
+  }
+  Scene11SavedTemp.postUpdate(0)
+
+  // 2 - Spegne il termosifone (la sequenza di spegnimento di cl02_metapower
+  //     scarica il compressore prima di togliere alimentazione)
+  createTimer(now.plusSeconds(5), [ |
+    if (cl02_metapower.state === OFF) {
+      logInfo(LOG,"cl02_metapower gia' spento")
+    } else {
+      cl02_metapower.sendCommand(OFF)
+      logInfo(LOG,"cl02_metapower spento")
+    }
+    val prowl = getActions("prowl", "prowl:broker:mybroker")
+    if (prowl !== null) prowl.pushNotification("Scene11 - Lezione", "Sala Giochi: lezione finita, termostato ripristinato")
+  ])
+end

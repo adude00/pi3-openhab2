@@ -1,0 +1,42 @@
+// =====================================================================
+// Scene 11 - Lezione (P1 - Sala Giochi)
+//
+// All'accensione di Scene11 la scena:
+//   1. salva il setpoint attuale del termostato (spGiochi -> Scene11SavedTemp)
+//   2. accende il termosifone della Sala Giochi (cl02_metapower ON)
+//   3. porta lo setpoint del termostato a Scene11Condition1temp
+//   4. programma la fine della lezione tra Scene11Condition1mins minuti (default 60)
+//
+// Alla fine della lezione (una sola, vedi rules/scene11.rules):
+//   1. ripristina il setpoint salvato
+//   2. spegne cl02_metapower
+//
+// Cliccare di nuovo Scene11 mentre la lezione e' in corso NON la riavvia:
+// sposta la fine in avanti di Scene11Step minuti (default 30) -> 60, 90, 120...
+// "Ferma Ora" (Scene11Stop) chiude la lezione subito.
+//
+// L'orario di fine e' nell'Item Scene11EndsAt, che mapdb ripristina all'avvio:
+// se openHAB riparte durante una lezione, questa continua e si chiude
+// all'orario previsto (o immediatamente, se l'orario e' gia' passato).
+//
+// Configurazione: sitemaps/default.sitemap -> "Home Automation" ->
+//                 "Scene Moderne" -> "Scena 11 - Lezione"
+// =====================================================================
+Group gScene11
+
+Switch Scene11              "Lezione"                     <clock>       (gScene11) {alexa="Switch"}
+
+Switch Scene11Active        "Scena Attiva [%s]"                 <settings>    (gRestore,gScene11)
+Switch Scene11Stop          "Ferma Ora"                         <clock>       (gScene11)
+Switch Scene11Running       "Lezione In Corso [%s]"             <clock>       (gRestore,gScene11)
+DateTime Scene11EndsAt      "Fine Lezione [%1$td/%1$tm %1$tH:%1$tM]" <time>  (gRestore,gScene11)
+
+Switch Scene11TrigEnd       "Trigger Fine Lezione [%s]"        <settings>    (gScene11)
+
+Number Scene11Condition1temp "Temperatura Lezione [%.1f °C]"    <temperature> (gRestore,gScene11)
+Number Scene11Condition1mins "Durata Lezione [%.0f min]"        <time>        (gRestore,gScene11)
+Number Scene11Step           "Extra Ogni Click [%.0f min]"      <settings>    (gRestore,gScene11)
+
+// Setpoint del termostato salvato all'inizio della lezione: 0 = nessun valore
+// salvato (non ripristinare nulla). Item interno, non esposto in sitemap.
+Number Scene11SavedTemp      "Setpoint Precedente [%.1f]"       <settings>    (gRestore,gScene11)

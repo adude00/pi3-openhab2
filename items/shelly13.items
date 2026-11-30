@@ -1,0 +1,30 @@
+
+
+Switch shelly13_R1                 "3D Printer"
+    { channel="mqtt:topic:shellies:shelly13:PowerSwitch" }
+
+Number shelly13_Power              "3D Printer Power [%s W]" (gWatt,Casa_Consumi_Chart)
+    { channel="mqtt:topic:shellies:shelly13:Power" }
+
+Number shelly13_voltage            "shelly13 Voltage [%s V]"
+    { channel="mqtt:topic:shellies:shelly13:Voltage" }
+Number shelly13_energy             "shelly13 Energy [%s kWh]"
+    { channel="mqtt:topic:shellies:shelly13:Energy" }
+Number shelly13_temperature        "shelly13 Temp [%s C]"
+    { channel="mqtt:topic:shellies:shelly13:Temperature" }
+String shelly13_restartreq         "shelly13 Restart Required [%s]"
+    { channel="mqtt:topic:shellies:shelly13:RestartReq" }
+String shelly13_state              "shelly13 Status [%s]"
+    { channel="mqtt:topic:shellies:shelly13:Devicestate" [profile="transform:MAP", function="shellyplus.map"] }
+String shelly13_event0             "shelly13 Last Event" // btn_down, btn_up, single_push, long_push, double_push, scheduled_restart
+    { channel="mqtt:topic:shellies:shelly13:Event0" }
+String shelly13_ip                 "shelly13 IP [%s]"
+    { channel="mqtt:topic:shellies:shelly13:IP" }
+String shelly13_rssi               "shelly13 RSSI [%s]"
+    { channel="mqtt:topic:shellies:shelly13:RSSI" }
+String shelly13_source             "shelly13 Source"
+    { channel="mqtt:topic:shellies:shelly13:Source" }
+Number shelly13_uptime             "shelly13 Uptime [%s s]"
+    { channel="mqtt:topic:shellies:shelly13:Uptime" }
+
+String shelly13                    "shelly13" (g_shellies) // dummy for rule status loop

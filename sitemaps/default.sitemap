@@ -166,20 +166,33 @@ sitemap default label="Casa"
         }
       } // CHIUSO FRAME IP Cameras
 
+      Frame label="3D Printer" {
+        // only the consumption is on this page: the switch lives one level deeper so a thumb
+        // slip on the frame can never stop a print in progress
+        Text   item=shelly13_Power                           label="Consumo: [%.0f W]" icon=energy {
+          Switch item=shelly13_R1
+          Text   item=shelly13_Power                         label="Consumo: [%.0f W]" icon=energy
+        }
+      }
+
       Frame label="Plex" {
         Switch item=Opti
         Text   item=Plex_Last
         Switch item=Plex
       }
       Frame label="Inferenza" {
-        Switch item=Inferenza
-        Text   item=pow04_Power                            label="Consumo: [%.0f W]" icon=energy
-        Switch item=Inferenza_running
-        Switch item=StrataOnline
-        Text   item=Strata_Last
-        Switch   item=Inferenza_AutoOff                    label="Auto OFF when idle"
-        Setpoint item=Inferenza_IdleMins  label="Idle Minutes: [%.0f]" minValue=0 maxValue=180 step=15
-        Setpoint item=Inferenza_IdlePowerW label="Idle Threshold: [%.0f] W" minValue=0 maxValue=300 step=10
+        // same trick as the 3D Printer frame: the frame itself only reports the wattage, all
+        // the actionable rows (power switch included) live one level deeper
+        Text   item=pow04_Power                            label="Consumo: [%.0f W]" icon=energy {
+          Switch   item=Inferenza
+          Text     item=pow04_Power                        label="Consumo: [%.0f W]" icon=energy
+          Switch   item=Inferenza_running
+          Switch   item=StrataOnline
+          Text     item=Strata_Last
+          Switch   item=Inferenza_AutoOff                  label="Auto OFF when idle"
+          Setpoint item=Inferenza_IdleMins   label="Idle Minutes: [%.0f]" minValue=0 maxValue=180 step=15
+          Setpoint item=Inferenza_IdlePowerW label="Idle Threshold: [%.0f] W" minValue=0 maxValue=300 step=10
+        }
       }
       Frame label="Cose" {
       Switch item=pow04_Switch
@@ -588,6 +601,29 @@ sitemap default label="Casa"
             Switch    item=Scene10Active
 	  }
 	} // Chiuso frame Scena 10
+
+        Text label="Scena 11 - Lezione" icon="settings" {
+	  Frame label="Scena" {
+            Switch    item=Scene11            mappings=[ON="LEZIONE: AVVIA / +30 min"]
+            Switch    item=Scene11Stop        mappings=[ON="FERMA ORA"]
+            Text      item=Scene11EndsAt
+	}
+	  Frame label="Configurazione" {
+            Setpoint  item=Scene11Condition1temp icon=temperature minValue=17 maxValue=29 step=0.5
+            Setpoint  item=Scene11Condition1mins icon=time        minValue=15 maxValue=300 step=15
+            Setpoint  item=Scene11Step           icon=settings    minValue=5  maxValue=120 step=5
+	}
+	  Frame label="Stato Sala Giochi" {
+            Switch    item=Scene11Running
+            Text      item=bs07_temperature   label="Giochi BS07: Temperatura"
+            Text      item=spGiochi
+            Text      item=cl02_metapower
+            Text      item=shelly07_Power     icon=energy
+	}
+	  Frame label="Attiva" {
+            Switch    item=Scene11Active
+	  }
+	} // Chiuso frame Scena 11
 
       } // Chiuso frame Scene
 
@@ -1107,6 +1143,9 @@ sitemap default label="Casa"
                 Switch    item=cl02_metapower
                 Text      item=cl02_metapower_lastChange
                 Switch    item=cl02_metapower_running
+                Switch    item=Scene11            mappings=[ON="SCENA LEZIONE"]
+                Switch    item=Scene11Stop        mappings=[ON="FERMA LEZIONE"]
+                Text      item=Scene11EndsAt
               }
 	      Frame label="Power" {
 		Text      item=shelly07_Power icon=energy
@@ -1767,24 +1806,242 @@ sitemap default label="Casa"
 
     Text item=sonoff09_Power_Fix label="Consumo [%.0f W]" icon=energy {
       Frame label="Piano 2" {
-        Text item=sonoff09_Power_Fix	label="Casa PZEM: [%.0f W]" icon=poweroutlet
-        Text item=pow03_Power           label="Clima Soggiorno: [%.0f W]" icon=sofa
-        Text item=pow01_Power           label="Clima Daikin: [%.0f W]" icon=bedroom
-        Text item=sonoff01_Power_Fix	label="Induzione: [%.0f W]" icon=kitchen
-        Text item=tuya02_Power		label="Lavasciuga: [%.0f W]" icon=washingmachine
-        Text item=tuya08_Power		label="Lavastoviglie: [%.0f W]" icon=poweroutlet_eu
-        Text item=tuya01_Power		label="TV: [%.0f W]" icon=screen
-        Text item=tuya03_Power		label="Amplificatore: [%.0f W]" icon=receiver
-        Text item=tuya05_Power		label="Boiler: [%.0f W]" icon=cistern
-        Text item=tuya07_Power		label="Networking: [%.0f W]" icon=network
-        Text item=pow04_Power		label="Inferenza: [%.0f W]" icon=poweroutlet_eu
-        Text item=shelly02_Power	label="Frigo [%.0f W]" icon=pantry
+        Text item=sonoff09_Power_Fix label="Casa PZEM: [%.0f W]" icon=poweroutlet {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=sonoff09_Power_Fix period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=sonoff09_Power_Fix period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=sonoff09_Power_Fix period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=sonoff09_Power_Fix period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=sonoff09_Power_Fix period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=sonoff09_Power_Fix period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=sonoff09_Power_Fix period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=sonoff09_Power_Fix period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=sonoff09_Power_Fix period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=sonoff09_Power_Fix period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=pow03_Power label="Clima Soggiorno: [%.0f W]" icon=sofa {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=pow03_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=pow03_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=pow03_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=pow03_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=pow03_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=pow03_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=pow03_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=pow03_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=pow03_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=pow03_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=pow01_Power label="Clima Daikin: [%.0f W]" icon=bedroom {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=pow01_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=pow01_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=pow01_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=pow01_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=pow01_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=pow01_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=pow01_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=pow01_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=pow01_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=pow01_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=sonoff01_Power_Fix label="Induzione: [%.0f W]" icon=kitchen {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=sonoff01_Power_Fix period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=sonoff01_Power_Fix period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=sonoff01_Power_Fix period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=sonoff01_Power_Fix period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=sonoff01_Power_Fix period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=sonoff01_Power_Fix period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=sonoff01_Power_Fix period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=sonoff01_Power_Fix period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=sonoff01_Power_Fix period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=sonoff01_Power_Fix period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=tuya02_Power label="Lavasciuga: [%.0f W]" icon=washingmachine {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=tuya02_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=tuya02_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=tuya02_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=tuya02_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=tuya02_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=tuya02_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=tuya02_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=tuya02_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=tuya02_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=tuya02_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=tuya08_Power label="Lavastoviglie: [%.0f W]" icon=poweroutlet_eu {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=tuya08_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=tuya08_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=tuya08_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=tuya08_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=tuya08_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=tuya08_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=tuya08_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=tuya08_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=tuya08_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=tuya08_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=tuya01_Power label="TV: [%.0f W]" icon=screen {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=tuya01_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=tuya01_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=tuya01_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=tuya01_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=tuya01_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=tuya01_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=tuya01_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=tuya01_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=tuya01_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=tuya01_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=tuya03_Power label="Amplificatore: [%.0f W]" icon=receiver {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=tuya03_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=tuya03_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=tuya03_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=tuya03_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=tuya03_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=tuya03_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=tuya03_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=tuya03_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=tuya03_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=tuya03_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=tuya05_Power label="Boiler: [%.0f W]" icon=cistern {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=tuya05_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=tuya05_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=tuya05_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=tuya05_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=tuya05_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=tuya05_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=tuya05_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=tuya05_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=tuya05_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=tuya05_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=tuya07_Power label="Networking: [%.0f W]" icon=network {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=tuya07_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=tuya07_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=tuya07_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=tuya07_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=tuya07_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=tuya07_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=tuya07_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=tuya07_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=tuya07_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=tuya07_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=pow04_Power label="Inferenza: [%.0f W]" icon=poweroutlet_eu {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=pow04_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=pow04_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=pow04_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=pow04_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=pow04_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=pow04_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=pow04_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=pow04_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=pow04_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=pow04_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=shelly02_Power label="Frigo [%.0f W]" icon=pantry {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=shelly02_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=shelly02_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=shelly02_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=shelly02_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=shelly02_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=shelly02_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=shelly02_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=shelly02_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=shelly02_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=shelly02_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=shelly12_Power label="Friggitrice [%.0f W]" icon=poweroutlet_eu {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=shelly12_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=shelly12_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=shelly12_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=shelly12_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=shelly12_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=shelly12_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=shelly12_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=shelly12_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=shelly12_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=shelly12_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=shelly13_Power label="3D Printer [%.0f W]" icon=poweroutlet_eu {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=shelly13_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=shelly13_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=shelly13_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=shelly13_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=shelly13_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=shelly13_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=shelly13_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=shelly13_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=shelly13_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=shelly13_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
       }
       Frame label="Piano 1" {
-        Text item=esp08_Power		label="P1 Totale [%.0f W]" icon=groundfloor
-        Text item=shelly01_Power	label="PdC Ethan [%.0f W]" icon=climate
-        Text item=shelly06_Power	label="PdC Studio [%.0f W]" icon=climate
-        Text item=shelly07_Power	label="PdC HiSense [%.0f W]" icon=climate
+        Text item=esp08_Power label="P1 Totale [%.0f W]" icon=groundfloor {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=esp08_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=esp08_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=esp08_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=esp08_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=esp08_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=esp08_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=esp08_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=esp08_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=esp08_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=esp08_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=shelly01_Power label="PdC Ethan [%.0f W]" icon=climate {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=shelly01_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=shelly01_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=shelly01_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=shelly01_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=shelly01_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=shelly01_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=shelly01_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=shelly01_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=shelly01_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=shelly01_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=shelly06_Power label="PdC Studio [%.0f W]" icon=climate {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=shelly06_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=shelly06_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=shelly06_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=shelly06_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=shelly06_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=shelly06_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=shelly06_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=shelly06_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=shelly06_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=shelly06_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
+        Text item=shelly07_Power label="PdC HiSense [%.0f W]" icon=climate {
+          Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
+          Chart  item=shelly07_Power period=h    refresh=300000   visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+          Chart  item=shelly07_Power period=4h   refresh=300000   visibility=[ChartPeriod==1] legend=true
+          Chart  item=shelly07_Power period=8h   refresh=300000   visibility=[ChartPeriod==2] legend=true
+          Chart  item=shelly07_Power period=12h  refresh=600000   visibility=[ChartPeriod==3] legend=true
+          Chart  item=shelly07_Power period=D    refresh=3600000  visibility=[ChartPeriod==4] legend=true
+          Chart  item=shelly07_Power period=2D   refresh=3600000  visibility=[ChartPeriod==5] legend=true
+          Chart  item=shelly07_Power period=W    refresh=3600000  visibility=[ChartPeriod==6] legend=true
+          Chart  item=shelly07_Power period=2W   refresh=3600000  visibility=[ChartPeriod==7] legend=true
+          Chart  item=shelly07_Power period=M    refresh=3600000  visibility=[ChartPeriod==8] legend=true
+          Chart  item=shelly07_Power period=Y    refresh=3600000  visibility=[ChartPeriod==9] legend=true
+        }
       }
       Frame label="Grafici" {
         Selection item=Casa_Consumi_Chart_Period mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
@@ -2112,6 +2369,22 @@ sitemap default label="Casa"
         Text   item=shelly12_ip icon=none
         Text   item=shelly12_rssi icon=none
 	}
+      }
+      Text label="Shelly 13 - 3D Printer" {
+        Frame label="Shelly Plus 1PM" {
+        Switch item=shelly13_R1
+        Text   item=shelly13_Power icon=none
+        Text   item=shelly13_voltage icon=none
+        Text   item=shelly13_energy icon=none
+        Text   item=shelly13_temperature icon=none
+        Text   item=shelly13_restartreq icon=none
+        Text   item=shelly13_uptime icon=none
+        Text   item=shelly13_state icon=none
+        Text   item=shelly13_event0 icon=none
+        Text   item=shelly13_source icon=none
+        Text   item=shelly13_ip icon=none
+        Text   item=shelly13_rssi icon=none
+        }
       }
       Text label="Shelly2PM 01 - Giochi: Luce e Clima" {
 	Frame label="Shelly Plus 1PM" {
