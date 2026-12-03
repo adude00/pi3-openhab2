@@ -23,11 +23,6 @@ then
     ])
   }
 
-  if (Scene07Condition2.state == ON) {
-    logInfo(LOG,"Scene07Condition2.state == ON")
-    sf07_Light.sendCommand(OFF)
-  }
-
   createTimer(now.plusSeconds(15), [|
     Scene07.sendCommand(OFF)
     logInfo(LOG,"Scena finita")

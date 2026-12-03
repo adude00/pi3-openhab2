@@ -1,0 +1,17 @@
+// printer-fan.items
+// Automation of the 3D printer extraction fan (sonoff07 -> sf07_Fan).
+// The fan follows the printer's own consumption, measured on shelly13_Power.
+// See rules/printer-fan.rules.
+
+// Master switch of the automation.
+// Uninitialized counts as ON; only an explicit OFF hands control back to the user.
+Switch PrinterFan_Auto "Ventola Auto [%s]" <settings> (Devices)
+
+// Printer consumption at/above which a print is considered running -> fan ON.
+// Unset/invalid counts as the rule default (50 W).
+Number PrinterFan_PowerW "Ventola Soglia [%s W]" <energy> (Devices)
+
+// Minutes the printer must stay below PrinterFan_PowerW before the fan is cut,
+// so it keeps extracting fumes after the print ends.
+// Unset/invalid counts as the rule default (5 min); 0 cuts the fan immediately.
+Number PrinterFan_OffDelayMins "Ventola Ritardo OFF [%s min]" <settings> (Devices)

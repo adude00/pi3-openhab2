@@ -124,9 +124,6 @@ then
   executeCommandLine(Duration.ofSeconds(10), "/openhab/conf/scripts/switch-on.sh")
   executeCommandLine(Duration.ofSeconds(10), "/openhab/conf/scripts/timer-off.sh")
 
-  // Reset Alexa BDRM
-  // sf07_Light.sendCommand(OFF)
-  
   // SOGGIORNO - CHANGE TEMP
   if (ac_sog_sveglia_change.state == ON) {
     createTimer(now.plusSeconds(3), [|

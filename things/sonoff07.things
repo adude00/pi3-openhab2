@@ -1,4 +1,4 @@
-Thing mqtt:topic:tasmota:sonoff07 "BagnoP2eStufetta_Thing" (mqtt:broker:brokerv2)  [ availabilityTopic="tele/sonoff07/LWT", payloadAvailable="Online", payloadNotAvailable="Offline" ] {
+Thing mqtt:topic:tasmota:sonoff07 "sonoff07 - 3D Printer Extraction Fan" (mqtt:broker:brokerv2)  [ availabilityTopic="tele/sonoff07/LWT", payloadAvailable="Online", payloadNotAvailable="Offline" ] {
     Channels:
         // Sonoff Basic / Sonoff S20 Smart Socket (Read and switch on-state)
         Type switch   : PowerSwitch   [stateTopic="stat/sonoff07/POWER",   commandTopic="cmnd/sonoff07/POWER", on="ON", off="OFF"]

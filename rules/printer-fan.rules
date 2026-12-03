@@ -1,0 +1,134 @@
+// 3D printer extraction fan (sonoff07 -> sf07_Fan)
+//
+// The fan follows the printer's own consumption (shelly13_Power):
+//   power >= threshold                      -> fan ON, pending OFF countdown cancelled
+//   power <  threshold for <delay> minutes  -> fan OFF
+//
+// Threshold and delay are tunable from the sitemap (PrinterFan_PowerW,
+// PrinterFan_OffDelayMins); PrinterFan_Auto == OFF disables the whole automation
+// and the fan is only whatever the sitemap switch says.
+//
+// The OFF part is a timer, not a blocking wait: an unpowered printer stops
+// reporting wattage, so waiting for further "changed" events would hang forever.
+
+val String LOG = "PRINTERFAN"
+
+// Fallbacks, used while the sitemap Setpoints have never been touched
+val int DEFAULT_POWER_W = 50
+val int DEFAULT_OFF_DELAY_MINS = 5
+
+var Timer printerFanOffTimer = null
+var int printerFanArmedPowerW = 0
+var int printerFanArmedDelayMins = 0
+
+rule "PrinterFan - follow printer consumption"
+when
+    Item shelly13_Power changed
+then
+    // Manual mode: drop any armed countdown and stay out of the way
+    if (PrinterFan_Auto.state == OFF) {
+        printerFanOffTimer?.cancel
+        printerFanOffTimer = null
+        return
+    }
+
+    val w = shelly13_Power.state
+    if (!(w instanceof Number)) {
+        return
+    }
+
+    val int thresholdW =
+        if (PrinterFan_PowerW.state instanceof Number)
+            (PrinterFan_PowerW.state as Number).intValue
+        else
+            DEFAULT_POWER_W
+
+    val int delayMins =
+        if (PrinterFan_OffDelayMins.state instanceof Number)
+            (PrinterFan_OffDelayMins.state as Number).intValue
+        else
+            DEFAULT_OFF_DELAY_MINS
+
+    // ---- Printing: fan ON, no pending cut ----
+    if ((w as Number).doubleValue >= thresholdW) {
+        printerFanOffTimer?.cancel
+        printerFanOffTimer = null
+        printerFanArmedPowerW = 0
+        printerFanArmedDelayMins = 0
+        if (sf07_Fan.state != ON) {
+            logInfo(LOG, "Printer drawing {} W (>= {} W) - fan ON", w, thresholdW)
+            sf07_Fan.sendCommand(ON)
+        }
+        return
+    }
+
+    // ---- Idle: wait delayMins below threshold, then cut ----
+    if (sf07_Fan.state != ON) {
+        // Nothing to cut
+        printerFanOffTimer?.cancel
+        printerFanOffTimer = null
+        return
+    }
+
+    if (delayMins <= 0) {
+        logInfo(LOG, "Printer at {} W (< {} W) - fan OFF", w, thresholdW)
+        sf07_Fan.sendCommand(OFF)
+        printerFanOffTimer?.cancel
+        printerFanOffTimer = null
+        return
+    }
+
+    // Arm once. Repeated low readings must NOT push the deadline further away;
+    // only a change of the configured values re-arms the countdown.
+    if (printerFanOffTimer === null || printerFanArmedPowerW != thresholdW
+        || printerFanArmedDelayMins != delayMins) {
+        printerFanArmedPowerW = thresholdW
+        printerFanArmedDelayMins = delayMins
+        logInfo(LOG, "Printer at {} W (< {} W) - fan OFF in {} min", w, thresholdW, delayMins)
+        printerFanOffTimer = createTimer(now.plusMinutes(delayMins), [|
+            val current = shelly13_Power.state
+            if (PrinterFan_Auto.state == OFF) {
+                logInfo(LOG, "OFF countdown expired in manual mode - fan left as it is")
+            } else if (!(current instanceof Number)) {
+                logWarn(LOG, "OFF countdown expired but printer consumption is unknown ({}) - fan left ON", current)
+            } else if ((current as Number).doubleValue >= printerFanArmedPowerW) {
+                logInfo(LOG, "OFF countdown expired but the printer draws {} W - fan stays ON", current)
+            } else if (sf07_Fan.state == ON) {
+                logInfo(LOG, "Printer idle for {} min - fan OFF", printerFanArmedDelayMins)
+                sf07_Fan.sendCommand(OFF)
+            }
+            printerFanOffTimer = null
+        ])
+    }
+end
+
+rule "PrinterFan - resync after restart"
+when
+    System started
+then
+    // NOTE: openHAB fires "System started" again every time this file is
+    // reloaded, so this must stay non-destructive: it only ever turns the fan
+    // ON. The OFF case is handled by the rule above on the next power reading.
+    createTimer(now.plusSeconds(90), [|
+        if (PrinterFan_Auto.state == OFF) {
+            logInfo(LOG, "Startup: automation disabled, not touching the fan")
+            return
+        }
+        val w = shelly13_Power.state
+        val int thresholdW =
+            if (PrinterFan_PowerW.state instanceof Number)
+                (PrinterFan_PowerW.state as Number).intValue
+            else
+                DEFAULT_POWER_W
+
+        if (!(w instanceof Number)) {
+            logWarn(LOG, "Startup: printer consumption unknown ({}) - fan left as it is", w)
+            return
+        }
+
+        if ((w as Number).doubleValue >= thresholdW && sf07_Fan.state != ON) {
+            logInfo(LOG, "Startup: printer already drawing {} W - fan ON", w)
+            sf07_Fan.sendCommand(ON)
+        }
+    ])
+end

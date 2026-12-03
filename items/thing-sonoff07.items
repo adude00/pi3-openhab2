@@ -1,7 +1,7 @@
-Group t_sonoff07      "sonoff07: Bagno P2 e Stufetta"
+Group t_sonoff07      "sonoff07: Stampante - Ventola Aspirazione"
 
 // ITEM SPECIFIC
-Switch		sf07_Light  "Ciabatta Armadio Camera P2" 			<fan_box> 	(t_sonoff07,sonoff)
+Switch		sf07_Fan    "Stampante: Ventola Aspirazione"			<fan_box> 	(t_sonoff07,sonoff)
 	{channel="mqtt:topic:tasmota:sonoff07:PowerSwitch"}
 
 //Number		sf07_Temp   "Bagno Temp [%.1f °C]"  	<temperature>  	(gTemp,t_sonoff07,sonoff,Casa_Temperature_Chart,gChartBagnoP2T,gGraph)
