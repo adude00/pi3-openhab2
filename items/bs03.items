@@ -1,6 +1,6 @@
 Group        g_bs03            "bs03 - P1 Officina"
 
-Number bs03_temperature        "bs03 Officina Temp [%s C]"      <temperature>		(g_bs03,gTemp)
+Number bs03_temperature        "bs03 Officina Temp [%s C]"      <temperature>		(g_bs03,gTemp,gChartOfficinaT)
 { channel="mqtt:topic:blegateway:a4c138df3f0a:temperature" }
 Number bs03_humidity           "bs03 Officina Humid [%s %%]"    <humidity>		(g_bs03,gHumd)
     { channel="mqtt:topic:blegateway:a4c138df3f0a:humidity" }

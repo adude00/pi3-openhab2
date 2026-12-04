@@ -138,8 +138,8 @@ sitemap default label="Casa"
 
     Text item=Menu_UltimaLettura label="Mensa [letto %1$td/%1$tm %1$tH:%1$tM]" icon=kitchen {
       Frame label="Pronuncia Alexa" {
-        Text label="Alexa, accendi menu di oggi"
-        Text label="Alexa, accendi menu di domani"
+        Text label="Alexa, cosa si mangia oggi"
+        Text label="Alexa, cosa si mangia domani"
         Text label="Parla solo l'Echo a cui lo chiedi"
       }
       Frame label="Leggi ora (Soggiorno + Giochi)" {
@@ -1519,7 +1519,33 @@ sitemap default label="Casa"
         Text      item=bs04_temperature
         Text      item=faikin01_outside    icon=garden        label="Terrazzo Davanti 1P [%.1f °C]"
       }
+      Frame label="Grafici " {
+        Selection item=ChartPeriod icon=line mappings=[0="1h", 1="4h", 2="8h", 3="12h", 4="1D", 5="2D", 6="1W", 7="2W", 8="1M", 9="1Y" ]
 
+        // TEMPERATURA Officina
+        Chart  item=gChartOfficinaT period=h   refresh=300000  visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+        Chart  item=gChartOfficinaT period=4h  refresh=300000  visibility=[ChartPeriod==1] legend=true
+        Chart  item=gChartOfficinaT period=8h  refresh=300000  visibility=[ChartPeriod==2] legend=true
+        Chart  item=gChartOfficinaT period=12h refresh=600000  visibility=[ChartPeriod==3] legend=true
+        Chart  item=gChartOfficinaT period=D   refresh=3600000 visibility=[ChartPeriod==4] legend=true
+        Chart  item=gChartOfficinaT period=2D  refresh=3600000 visibility=[ChartPeriod==5] legend=true
+        Chart  item=gChartOfficinaT period=W   refresh=3600000 visibility=[ChartPeriod==6] legend=true
+        Chart  item=gChartOfficinaT period=2W  refresh=3600000 visibility=[ChartPeriod==7] legend=true
+        Chart  item=gChartOfficinaT period=M   refresh=3600000 visibility=[ChartPeriod==8] legend=true
+        Chart  item=gChartOfficinaT period=Y   refresh=3600000 visibility=[ChartPeriod==9] legend=true
+        // Potenza Pompa
+        Chart  item=gChartOfficinaP period=h   refresh=300000  visibility=[ChartPeriod==0, ChartPeriod=="Uninitialized"] legend=true
+        Chart  item=gChartOfficinaP period=4h  refresh=300000  visibility=[ChartPeriod==1] legend=true
+        Chart  item=gChartOfficinaP period=8h  refresh=300000  visibility=[ChartPeriod==2] legend=true
+        Chart  item=gChartOfficinaP period=12h refresh=600000  visibility=[ChartPeriod==3] legend=true
+        Chart  item=gChartOfficinaP period=D   refresh=3600000 visibility=[ChartPeriod==4] legend=true
+        Chart  item=gChartOfficinaP period=2D  refresh=3600000 visibility=[ChartPeriod==5] legend=true
+        Chart  item=gChartOfficinaP period=W   refresh=3600000 visibility=[ChartPeriod==6] legend=true
+        Chart  item=gChartOfficinaP period=2W  refresh=3600000 visibility=[ChartPeriod==7] legend=true
+        Chart  item=gChartOfficinaP period=M   refresh=3600000 visibility=[ChartPeriod==8] legend=true
+        Chart  item=gChartOfficinaP period=Y   refresh=3600000 visibility=[ChartPeriod==9] legend=true
+
+      } // CHIUSO Frame Grafici
     } // CHIUSO Text Officina
 
     Text item=sf20_Temp label="P1 - Bagno" icon=toilet {

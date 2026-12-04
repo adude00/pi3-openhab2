@@ -5,6 +5,11 @@
  *   "Alexa, accendi menu di oggi"   -> Menu_Oggi   ON
  *   "Alexa, accendi menu di domani" -> Menu_Domani ON
  *
+ * Oppure con le routine di Alexa, che non passano dal nome del dispositivo:
+ *   routine "cosa si mangia oggi"   -> accende Menu_Oggi
+ *   routine "cosa si mangia domani" -> accende Menu_Domani
+ *   (la stanza si riconosce comunque dalla frase pronunciata, perche' contiene "mangia")
+ *
  * Il comando fa girare scripts/menu_del_giorno.py --quiet --format speech e il
  * testo viene dettato SOLO sull'Echo da cui la frase e' stata pronunciata.
  *
@@ -16,6 +21,8 @@
  *   - se la stanza e' gia' nota si parla dopo TTS_DELAY_S, altrimenti si aspetta
  *     la voce per VOICE_WAIT_S e in mancanza si usano gli speaker di default
  *     (Soggiorno + Giochi), utile anche quando il comando arriva dalla sitemap
+ *   - una frase vale solo per ROOM_MAX_AGE_S, cosi' un comando arrivato dopo non
+ *     finisce sull'Echo di una conversazione precedente
  *
  * Stanze: Soggiorno, Giochi, Cameretta, Ethan, Studio, Matrimoniale
  * (ogni Echo ha gia' l'item Echo_<Stanza>_TTS e _LastVoiceCommand)
@@ -24,7 +31,8 @@
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-var String menuVoiceRoom = ""                             // stanza dell'ultima frase "menu"
+var String menuVoiceRoom = ""                             // stanza dell'ultima frase "menu"/"mangia"
+var AtomicReference<Timer> roomTimer = new AtomicReference<Timer>(null)  // scadenza della stanza sopra
 var AtomicBoolean menuBusy   = new AtomicBoolean(false)
 var AtomicBoolean menuSpoken = new AtomicBoolean(false)
 var AtomicReference<Timer> menuTimer = new AtomicReference<Timer>(null)
@@ -32,6 +40,7 @@ var AtomicReference<Timer> menuTimer = new AtomicReference<Timer>(null)
 val Integer TIMEOUT_S     = 60    // timeout dello script
 val Integer VOICE_WAIT_S  = 6     // attesa della LastVoiceCommand se la stanza non e' nota
 val Integer TTS_DELAY_S   = 3     // pausa prima di parlare se la stanza e' gia' nota
+val Integer ROOM_MAX_AGE_S = 15   // quanto resta valida la stanza legata a una frase "menu"
 
 rule "Alexa: which room asked for the menu"
     when
@@ -46,13 +55,25 @@ then
     val room   = triggeringItemName.replaceFirst("Echo_(.+)_LastVoiceCommand$", "$1")
     val spoken = newState?.toString ?: ""
 
-    if (!spoken.toLowerCase.contains("menu")) {
+    val said = spoken.toLowerCase
+    // "menu" se il dispositivo viene chiamato per nome, "mangia" con la routine
+    if (!said.contains("menu") && !said.contains("mangia")) {
         logDebug("MENU-MENSA", "Voce su '{}': '{}'", room, spoken)
         return
     }
 
     menuVoiceRoom = room
-    logInfo("MENU-MENSA", "Frase 'menu' pronunciata su '{}': '{}'", room, spoken)
+    logInfo("MENU-MENSA", "Richiesta menu da '{}': '{}'", room, spoken)
+
+    // la stanza vale solo per la richiesta subito dopo: poi scade da sola,
+    // cosi' un comando arrivato dopo non finisce sull'Echo di una conversazione precedente
+    val expired = roomTimer.getAndSet(null)
+    if (expired !== null) {
+        expired.cancel
+    }
+    roomTimer.set(createTimer(now.plusSeconds(ROOM_MAX_AGE_S)) [
+        menuVoiceRoom = ""
+    ])
 end
 
 rule "Menu mensa: leggi ad alta voce"

@@ -38,7 +38,8 @@ rule "Termostato Giochi Delta Check"
   var Number hsetpoint  = setpoint.floatValue - hysteresis.floatValue
   var Number deltamax   = dmGiochi.state
 
-  if ( cl02_metapower.state == ON && tsGiochi.state == ON && tsGiochiFix.state == ON ) {
+  // The compressor is shared with the workshop: its power draw would look like a stuck relais.
+  if ( cl02_metapower.state == ON && tsGiochi.state == ON && tsGiochiFix.state == ON && tsOfficina.state == OFF ) {
 
     if ( tsGiochiFlip.state == OFF ) { // HEATING Begins
 

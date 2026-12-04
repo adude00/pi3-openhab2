@@ -29,6 +29,10 @@ Group gChartGiochiH
 Group gChartGiochiT
 Group gChartGiochiP
 
+// Officina condivide il compressore con la Sala Giochi (shelly07)
+Group gChartOfficinaT
+Group gChartOfficinaP
+
 Group gChartCamera2H
 Group gChartCamera2T
 Group gChartCamera2P
