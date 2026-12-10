@@ -1,0 +1,172 @@
+// TV = the TV plug (tuya01) + the NVIDIA SHIELD
+//
+// The virtual "TV" item (items/tv.items) is what Alexa controls:
+//   ON  -> power the plug, then wake the SHIELD after TV_ShieldDelaySecs seconds
+//   OFF -> put the SHIELD in standby right away, cut the plug after
+//          TV_PlugOffDelayMins minutes (the box needs time to close its apps)
+//
+// The SHIELD is still reachable on its own (sitemap Power row, remote, Google
+// Home, scene10): whatever puts it to sleep cuts the plug too, and the "TV"
+// state follows the SHIELD in both directions - see the two SHIELD rules below.
+//
+// Both OFF paths end up setting "TV" to OFF, so the plug countdown lives in one
+// rule only ("TV - plug OFF after delay"), and turning the TV back on cancels it.
+//
+// TV_Auto == OFF takes the whole automation out of the way: "TV" then only
+// drives the SHIELD (the old behaviour) and the plug is never touched. The
+// "TV" state keeps following the SHIELD either way, so Alexa never lies.
+
+val String LOG = "TV"
+
+// Fallbacks, used while the TV Setpoints have never been touched
+val int DEFAULT_SHIELD_DELAY_SECS = 10
+val int DEFAULT_PLUG_OFF_DELAY_MINS = 5
+
+// Pending steps of a sequence, if any
+var Timer tvShieldTimer = null
+var Timer tvPlugOffTimer = null
+
+rule "TV - ON"
+when
+    Item TV received command ON
+then
+    var int delaySecs = DEFAULT_SHIELD_DELAY_SECS
+    if (TV_ShieldDelaySecs.state instanceof Number) {
+        delaySecs = (TV_ShieldDelaySecs.state as Number).intValue
+    }
+    if (delaySecs < 0) {
+        delaySecs = 0
+    }
+
+    // Manual mode: no plug, no delay - just the SHIELD power, as before
+    if (TV_Auto.state == OFF) {
+        logInfo(LOG, "Automation OFF: only the SHIELD is driven, plug untouched")
+        if (Shield_Power.state !== ON) {
+            Shield_Power.sendCommand(ON)
+        }
+        TV.postUpdate(ON)
+        return
+    }
+
+    // Only one wake-up may be pending at a time
+    tvShieldTimer?.cancel
+    tvShieldTimer = null
+
+    logInfo(LOG, "ON: plug ON, SHIELD in {} s", delaySecs)
+    if (tuya01_switch.state !== ON) {
+        tuya01_switch.sendCommand(ON)
+    }
+    TV.postUpdate(ON)
+
+    if (Shield_Power.state == ON) {
+        logInfo(LOG, "SHIELD already ON - nothing to schedule")
+        return
+    }
+
+    tvShieldTimer = createTimer(now.plusSeconds(delaySecs), [ |
+        tvShieldTimer = null
+        logInfo(LOG, "Delay expired - waking the SHIELD")
+        Shield_Power.sendCommand(ON)
+    ])
+end
+
+// Standby of the SHIELD only: cutting the plug is the "TV - plug OFF after
+// delay" rule, which reacts to "TV" going OFF (this rule sets that state).
+rule "TV - OFF"
+when
+    Item TV received command OFF
+then
+    // A wake-up that is still queued must not fire afterwards: "TV off" right
+    // after "TV on" means the whole sequence is off.
+    tvShieldTimer?.cancel
+    tvShieldTimer = null
+
+    logInfo(LOG, "OFF: SHIELD standby")
+    TV.postUpdate(OFF)
+    if (Shield_Power.state !== OFF) {
+        Shield_Power.sendCommand(OFF)
+    }
+end
+
+// The SHIELD can be woken up by other means (sitemap, remote, Google Home,
+// scene10): keep the "TV" state matching reality in both directions.
+rule "TV - SHIELD is ON"
+when
+    Item Shield_Power changed to ON
+then
+    if (TV.state !== ON) {
+        TV.postUpdate(ON)
+    }
+end
+
+// "changed from ON to OFF" on purpose: at startup, or when the binding
+// reconnects, the SHIELD can report OFF out of nowhere - that must not start a
+// countdown on a TV that is currently being watched.
+rule "TV - SHIELD is OFF"
+when
+    Item Shield_Power changed from ON to OFF
+then
+    // Standby requested while the plug was still warming up
+    if (tvShieldTimer !== null) {
+        logInfo(LOG, "SHIELD went OFF with a wake-up pending - timer dropped")
+        tvShieldTimer.cancel
+        tvShieldTimer = null
+    }
+    if (TV.state !== OFF) {
+        TV.postUpdate(OFF)
+    }
+end
+
+rule "TV - plug OFF after delay"
+when
+    Item TV changed from ON to OFF
+then
+    // Manual mode: the user is driving the plug himself
+    if (TV_Auto.state == OFF) {
+        return
+    }
+    if (tuya01_switch.state !== ON) {
+        return
+    }
+
+    var int delayMins = DEFAULT_PLUG_OFF_DELAY_MINS
+    if (TV_PlugOffDelayMins.state instanceof Number) {
+        delayMins = (TV_PlugOffDelayMins.state as Number).intValue
+    }
+    if (delayMins < 0) {
+        delayMins = 0
+    }
+
+    tvPlugOffTimer?.cancel
+    tvPlugOffTimer = null
+
+    if (delayMins == 0) {
+        logInfo(LOG, "TV OFF - plug OFF (no delay)")
+        tuya01_switch.sendCommand(OFF)
+        return
+    }
+
+    logInfo(LOG, "TV OFF - plug OFF in {} min", delayMins)
+    tvPlugOffTimer = createTimer(now.plusMinutes(delayMins), [ |
+        tvPlugOffTimer = null
+        if (TV_Auto.state == OFF) {
+            logInfo(LOG, "plug countdown expired in manual mode - plug left as it is")
+        } else if (TV.state == ON) {
+            logInfo(LOG, "plug countdown expired but the TV is ON again - plug stays ON")
+        } else if (tuya01_switch.state == ON) {
+            logInfo(LOG, "Plug countdown over - plug OFF")
+            tuya01_switch.sendCommand(OFF)
+        }
+    ])
+end
+
+rule "TV - cancel pending plug OFF"
+when
+    Item TV changed from OFF to ON
+then
+    if (tvPlugOffTimer !== null) {
+        logInfo(LOG, "TV back ON - pending plug OFF cancelled")
+        tvPlugOffTimer.cancel
+        tvPlugOffTimer = null
+    }
+end

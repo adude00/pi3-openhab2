@@ -17,10 +17,32 @@ sitemap default label="Casa"
     Text item=Shield_AppName label="SHIELD" icon=video {
 
       Frame label="Power" {
-        // OFF = standby. ON wakes the box: give it 15-20 s before sending anything else.
-        // Needs the GoogleTV stack; the KEY_POWER fallback lives in Advanced -> Maintenance.
-        Switch    item=Shield_Power   label="Power"
-      }
+        // the one switch for the whole TV set, and the one Alexa uses:
+        // TV plug ON, then the SHIELD after the delay (rules/tv.rules). Any other
+        // way of putting the SHIELD to sleep cuts the plug too, after its own
+        // delay, so this row doubles as the master OFF of the set.
+        Switch    item=TV             label="TV (presa + SHIELD)" icon=screen
+
+        // the parts you only touch on purpose: the two devices by hand and the timings
+        Text label="SHIELD power, TV plug, ritardi" icon=settings {
+          Frame label="Raw power" {
+            // OFF = standby. ON wakes the box: give it 15-20 s before sending anything else.
+            // Needs the GoogleTV stack; the KEY_POWER fallback lives in Advanced -> Maintenance.
+            Switch    item=Shield_Power   label="Power"
+            // the TV outlet by hand: drives the plug only, no sequence
+            Switch    item=tuya01_switch  label="TV (presa)"
+          }
+          Frame label="Sequence" {
+            // OFF = no sequence at all: "TV" only drives the SHIELD and the plug is
+            // left alone (back to the pre-automation behaviour)
+            Switch    item=TV_Auto        label="Sequenza automatica" icon=settings
+            // seconds between the plug and the SHIELD when turning the set on
+            Setpoint  item=TV_ShieldDelaySecs label="Ritardo accensione SHIELD: [%d s]" minValue=0 maxValue=120 step=5
+            // How long the plug stays powered after the TV is switched off (0 = immediately)
+            Setpoint  item=TV_PlugOffDelayMins label="Ritardo spegnimento presa: [%d min]" minValue=0 maxValue=60 step=1
+          }
+        } // CHIUSO TEXT "SHIELD power, TV plug, ritardi"
+      } // CHIUSO FRAME Power
 
       Frame label="Now playing" {
         Text      item=Shield_AppName icon=screen
@@ -204,7 +226,9 @@ sitemap default label="Casa"
       Switch item=pow04_Switch
       Text label="Varie Casa" icon=house {
         Switch item=tuya02_Switch
-        Switch item=tuya01_switch
+        // the TV outlet by hand. The switch that drives the whole set (plug, then
+        // SHIELD) is the one in SHIELD -> Meta Power.
+        Switch item=tuya01_switch label="TV (presa)"
         Switch item=tuya05_Switch
         Switch item=tuya03_Switch
         Switch item=pow01_Switch

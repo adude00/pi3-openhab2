@@ -9,8 +9,8 @@ Group  Shield          "SHIELD"
 // OFF puts it to sleep. State lags reality by seconds — don't chain tightly.
 Switch Shield_Power   "Power [%.0s]"        (Shield) { channel="androidtv:shieldtv:4affcf0d35:power" }
 
-// Duplicate switch in order to get a friendly name in Alexa
-Switch Shield_Power_TV "TV"                 (Shield) { channel="androidtv:shieldtv:4affcf0d35:power", alexa="Switch" }
+// The old "TV" duplicate of this channel is gone: Alexa now drives the virtual
+// "TV" switch (items/tv.items, rules/tv.rules), which also powers the TV plug.
 
 // ----- Apps -------------------------------------------------------------
 // SEND a package name to launch it; READS the currently focused app back.

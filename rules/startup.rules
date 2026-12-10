@@ -64,5 +64,13 @@ rule "One startup rule to rule them all"
       }
     }
 
+    // Presa TV: minuti di attesa prima di togliere corrente dopo lo spegnimento
+    // (rules/tv.rules). Il default e' lo stesso della rule: lo scriviamo nell'item
+    // cosi' il Setpoint in sitemap mostra subito il valore in uso.
+    if (!(TV_PlugOffDelayMins.state instanceof Number)) {
+      TV_PlugOffDelayMins.postUpdate(5)
+      logInfo("STARTUP", "TV_PlugOffDelayMins: nessuno stato, imposto 5 minuti")
+    }
+
 end
 

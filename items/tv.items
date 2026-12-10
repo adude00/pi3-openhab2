@@ -1,0 +1,25 @@
+// tv.items
+// Virtual "TV" switch, the one Alexa talks to.
+// It is not wired to a device: it drives the TV plug (tuya01) and the NVIDIA
+// SHIELD together, in the right order. The logic lives in rules/tv.rules.
+//
+// This replaces the old Shield_Power_TV duplicate, which was only a friendly
+// name for the SHIELD power channel and therefore never touched the plug.
+
+Switch TV "TV" <screen> (Devices) { alexa="Switch" }
+
+// Master switch of the whole sequence.
+// Uninitialized counts as ON; only an explicit OFF hands control back to the
+// user: "TV" then drives the SHIELD only, exactly like the old Shield_Power_TV,
+// and the plug is left alone. See rules/tv.rules.
+Switch TV_Auto "TV Sequenza Auto [%s]" <settings> (Devices)
+
+// Seconds between powering the TV plug and waking the SHIELD: the panel needs a
+// moment to boot before it is worth handing it a source.
+// Unset/invalid counts as the rule default (10 s); 0 wakes the SHIELD right away.
+Number TV_ShieldDelaySecs "TV Ritardo Shield [%s s]" <settings> (Devices)
+
+// Minutes the TV plug stays powered after the TV is switched off, so the box can
+// close its apps and the panel can release HDMI before losing power.
+// Unset/invalid counts as the rule default (5 min); 0 cuts the plug right away.
+Number TV_PlugOffDelayMins "TV Ritardo presa OFF [%s min]" <settings> (Devices)
