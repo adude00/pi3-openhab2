@@ -433,16 +433,31 @@ sitemap default label="Casa"
 	    Slider    item=led03_c_Morning visibility=[sogg_soff_Morning==ON]
 	  }
 	  Frame label="Configurazione Clima Cameretta" {
-            Switch    item=conf_autooff_ac_kid_chng     
-            Setpoint  item=conf_mattina_ac_kid_temp 	icon="temperature" label="Temperatura da impostare: [%.0f]" minValue=16 maxValue=30 step=1 visibility=[conf_autooff_ac_kid_chng==ON]
 	    Switch    item=conf_autooff_ac_kid
             Setpoint  item=conf_autooff_ac_kid_mins      label="Dopo quanti minuti: [%.0f]" minValue=0  maxValue=60 step=1 visibility=[conf_autooff_ac_kid==ON]
 	  }
 	  Frame label="Configurazione Clima Matrimoniale" {
 	    Switch    item=conf_autooff_ac_bdr
+            Switch    item=conf_autooff_ac_kid_chng     label="Modifica temperatura e ventola"
+            Setpoint  item=conf_mattina_ac_kid_temp 	icon="temperature" label="Temperatura da impostare: [%.0f]" minValue=16 maxValue=30 step=1 visibility=[conf_autooff_ac_kid_chng==ON]
+	  }
+	  Frame label="Configurazione Clima Camera 1" {
+	    Switch    item=Camera1_Clima_AutoOff  icon="flow"
+	    Switch    item=Camera1_TS_AutoOff     icon="heating"
+	  }
+	  Frame label="Configurazione Clima Camera 2" {
+	    Switch    item=Camera2_Clima_AutoOff  icon="flow"
+	    Switch    item=Camera2_TS_AutoOff     icon="heating"
 	  }
 	  Frame label="Configurazione Bagno P1" {
 	    Switch    item=conf_mattina_tsBagnoP1
+	  }
+	  Frame label="Configurazione White Noise" {
+	    Switch    item=WhiteNoiseBDRMautoOFF   icon="soundvolume"
+	    Switch    item=WhiteNoiseGirlsAutoOFF  icon="soundvolume"
+	  }
+	  Frame label="Configurazione Scene Collegate" {
+	    Switch    item=Scene02Trigger1  label="Avvia Scena 02 all'alba"
 	  }
 	}  // SCENA Mattina
       }

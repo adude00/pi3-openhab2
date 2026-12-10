@@ -64,6 +64,16 @@ rule "One startup rule to rule them all"
       }
     }
 
+    // Interruttori "Accendi Divano" / "Accendi Soffitto" della scena Mattina
+    // (rules/scene.rules): default ON, cosi' il comportamento resta identico a
+    // prima che la rule iniziasse a tenerne conto.
+    for (i : newArrayList(sf04_Light_Morning, sogg_soff_Morning)) {
+      if (i.state !== ON && i.state !== OFF) {
+        i.postUpdate(ON)
+        logInfo("STARTUP", i.name + ": nessuno stato, imposto ON (ACCENDI)")
+      }
+    }
+
     // Presa TV: minuti di attesa prima di togliere corrente dopo lo spegnimento
     // (rules/tv.rules). Il default e' lo stesso della rule: lo scriviamo nell'item
     // cosi' il Setpoint in sitemap mostra subito il valore in uso.

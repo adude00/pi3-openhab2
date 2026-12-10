@@ -157,13 +157,13 @@ then
   }
 
 
-  // CAMERETTA - CHANGE TEMP
+  // MATRIMONIALE - CHANGE TEMP
   if (conf_autooff_ac_kid_chng.state == ON) {
     createTimer(now.plusSeconds(10), [|
       val int tempNum01 = (conf_mattina_ac_kid_temp.state as Number).intValue
       DaikinMatrimoniale_SetPoint.sendCommand(tempNum01)
       DaikinMatrimoniale_Fan.sendCommand("SILENCE")
-      logInfo("Scene","MATTINA: Cambio temp cameretta fatto.")
+      logInfo("Scene","MATTINA: Cambio temp matrimoniale fatto. Temperatura impostata: " + tempNum01 + "C, Fan SILENCE")
     ])
   }
 
@@ -204,7 +204,7 @@ then
   // CAMERA 2 - TS AUTO OFF - Samsung
   if (Camera2_TS_AutoOff.state == ON) {
     logInfo("Scene","MATTINA: AutoOFF Camera 2: Spengo il TS")
-    tsCamera1.sendCommand(OFF)
+    tsCamera2.sendCommand(OFF)
   }
 
   gTappP2.sendCommand(UP)
@@ -218,10 +218,16 @@ then
 
   if (conf_mattina_tsBagnoP1.state == ON) tsBagnoP1.sendCommand(ON)
 
-  // Accendo le luci in soggiorno in base alla configurazione
-  sf04_Light.sendCommand(ON)
-  led03_DimW.sendCommand(led03_w)
-  led03_Dim.sendCommand(led03_c)
+  // Accendo le luci in soggiorno solo se previsto dalla configurazione
+  if (sf04_Light_Morning.state == ON) {
+    sf04_Light.sendCommand(ON)
+    logInfo("Scene","MATTINA: Luce divano soggiorno accesa")
+  }
+  if (sogg_soff_Morning.state == ON) {
+    led03_DimW.sendCommand(led03_w)
+    led03_Dim.sendCommand(led03_c)
+    logInfo("Scene","MATTINA: Soffitto soggiorno a B:" + led03_w + " C:" + led03_c)
+  }
 
   // Scene02 se abilitato il trigger
   if (Scene02Trigger1.state == ON) Scene02.sendCommand(ON)
