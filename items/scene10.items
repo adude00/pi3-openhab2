@@ -4,7 +4,8 @@
 //   1. spegne la luce del Divano (sf04_Light)
 //   2. abbassa la luce del Soffitto (led03_DimW) alla percentuale scelta
 //   3. attiva la Scena Privacy (Scene_Privacy)
-//   4. accende lo SHIELD (Shield_Power) e avvia l'app scelta (Shield_App)
+//   4. accende la TV (item TV: prima la presa tuya01, poi lo SHIELD) e avvia
+//      l'app scelta (Shield_App)
 // Ogni passo ha il proprio item Condition: ON = esegui, OFF = salta.
 // Configurazione: sitemaps/default.sitemap -> "Scene Moderne" -> "Scene 10 - Cinema"
 // =====================================================================

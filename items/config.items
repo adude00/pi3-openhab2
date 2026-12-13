@@ -8,15 +8,13 @@ Switch sf04_Light_Morning	"Accendi Divano [%s]"       <lightbulb>
 Switch sogg_soff_Morning	"Accendi Soffitto [%s]"     <lightbulb>
 
 // CONF Scene_Mattina - Siamo Svegli
-// Matrimoniale (Daikin): temperatura e ventola impostate dalla scena
-Switch conf_autooff_ac_kid_chng	"Modifica Temperatura [%s]"		<settings>
-Number conf_mattina_ac_kid_temp "Temperatura da impostare"      <temperatura>
-// Cameretta (Samsung climaCamera2): spegnimento ritardato
-Switch conf_autooff_ac_kid	"Auto Spegni AC Cameretta [%s]"	<flow>
-Number conf_autooff_ac_kid_mins "Dopo quanti minuti"    	<settings>
+// Matrimoniale (Daikin): temperatura, ventola e spegnimento comandati dalla scena
+Switch Bdrm_Clima_SetTemp	"Modifica temperatura e ventola [%s]"	<settings>
+Number Bdrm_Clima_SetTempValue "Temperatura matrimoniale [%.0f °C]"	<temperature>
+String Bdrm_Clima_Fan          "Ventola matrimoniale [%s]"		<settings>
+Switch Bdrm_Clima_AutoOff	"Auto Spegni AC Matrimoniale [%s]"	<flow>
 
 Switch conf_mattina_tsBagnoP1   "Accendi tsBagno P1 [%s]"	<settings>
-Switch conf_autooff_ac_bdr	"Auto Spegni AC Matrimoniale [%s]"	<flow>
 
 // CONF SOGGIORNO - Scene varie
 Switch ts_sog_sveglia_on 	"Sveglia TS Auto-On [%s]"      <heating>

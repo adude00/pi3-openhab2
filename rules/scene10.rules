@@ -1,5 +1,11 @@
 val String LOG = "Scene10"
 
+// rules/tv.rules powers the plug first and wakes the SHIELD after
+// TV_ShieldDelaySecs. The scene needs the same delay to send the app only
+// once the box is really awake.
+val int SHIELD_DELAY_DEFAULT_SECS = 10
+val int APP_DELAY_SECS = 25
+
 // Scene10 - Cinema
 // Default per gli item mai configurati (Uninitialized). Dopo il primo avvio la
 // persistenza (mapdb: everyChange, restoreOnStartup) ripristina i valori scelti
@@ -78,15 +84,23 @@ then
     ])
   }
 
-  // 4 - Accendi lo SHIELD e avvia l'app scelta.
-  //     Dalla standby servono 15-20s prima che i comandi vengano accettati,
-  //     quindi l'app viene inviata solo dopo l'accensione.
+  // 4 - Accendi la TV: prima la presa, poi lo SHIELD. La sequenza e il suo
+  //     ritardo stanno in rules/tv.rules (item TV_ShieldDelaySecs).
+  //     L'app viene mandata dopo che il box è sveglio: dalla standby servono
+  //     15-20s prima che i comandi vengano accettati.
   if (Scene10Condition4.state == ON) {
-    logInfo(LOG,"Scene10Condition4.state == ON: accendo lo SHIELD")
-    Shield_Power.sendCommand(ON)
+    logInfo(LOG,"Scene10Condition4.state == ON: accendo la TV (presa + SHIELD)")
+    TV.sendCommand(ON)
     val app = Scene10Condition4app.state.toString
     if (app != "NONE" && app != "Uninitialized" && app != "NULL" && app.length > 0) {
-      createTimer(now.plusSeconds(25), [ |
+      var int shieldDelay = SHIELD_DELAY_DEFAULT_SECS
+      if (TV_ShieldDelaySecs.state instanceof Number) {
+        shieldDelay = (TV_ShieldDelaySecs.state as Number).intValue
+      }
+      if (shieldDelay < 0) {
+        shieldDelay = 0
+      }
+      createTimer(now.plusSeconds(shieldDelay + APP_DELAY_SECS), [ |
         logInfo(LOG,"Avvio app SHIELD: " + app)
         Shield_App.sendCommand(app)
       ])

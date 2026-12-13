@@ -74,6 +74,13 @@ rule "One startup rule to rule them all"
       }
     }
 
+    // Ventola del clima matrimoniale imposta dalla scena Mattina (rules/scene.rules).
+    // Il default e' il valore che la rule usava prima che diventasse un'opzione.
+    if (Bdrm_Clima_Fan.state.toString == "Uninitialized" || Bdrm_Clima_Fan.state.toString == "NULL") {
+      Bdrm_Clima_Fan.postUpdate("SILENCE")
+      logInfo("STARTUP", "Bdrm_Clima_Fan: nessuno stato, imposto SILENCE")
+    }
+
     // Presa TV: minuti di attesa prima di togliere corrente dopo lo spegnimento
     // (rules/tv.rules). Il default e' lo stesso della rule: lo scriviamo nell'item
     // cosi' il Setpoint in sitemap mostra subito il valore in uso.

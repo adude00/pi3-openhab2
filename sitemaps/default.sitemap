@@ -432,14 +432,11 @@ sitemap default label="Casa"
 	    Slider    item=led03_w_Morning visibility=[sogg_soff_Morning==ON]
 	    Slider    item=led03_c_Morning visibility=[sogg_soff_Morning==ON]
 	  }
-	  Frame label="Configurazione Clima Cameretta" {
-	    Switch    item=conf_autooff_ac_kid
-            Setpoint  item=conf_autooff_ac_kid_mins      label="Dopo quanti minuti: [%.0f]" minValue=0  maxValue=60 step=1 visibility=[conf_autooff_ac_kid==ON]
-	  }
 	  Frame label="Configurazione Clima Matrimoniale" {
-	    Switch    item=conf_autooff_ac_bdr
-            Switch    item=conf_autooff_ac_kid_chng     label="Modifica temperatura e ventola"
-            Setpoint  item=conf_mattina_ac_kid_temp 	icon="temperature" label="Temperatura da impostare: [%.0f]" minValue=16 maxValue=30 step=1 visibility=[conf_autooff_ac_kid_chng==ON]
+	    Switch    item=Bdrm_Clima_AutoOff  icon="flow"
+            Switch    item=Bdrm_Clima_SetTemp          label="Modifica temperatura e ventola"
+            Setpoint  item=Bdrm_Clima_SetTempValue 	icon="temperature" label="Temperatura da impostare: [%.0f]" minValue=16 maxValue=30 step=1 visibility=[Bdrm_Clima_SetTemp==ON]
+            Switch    item=Bdrm_Clima_Fan         icon="flow" mappings=["AUTO"="Auto", "SILENCE"="Silence"] visibility=[Bdrm_Clima_SetTemp==ON]
 	  }
 	  Frame label="Configurazione Clima Camera 1" {
 	    Switch    item=Camera1_Clima_AutoOff  icon="flow"

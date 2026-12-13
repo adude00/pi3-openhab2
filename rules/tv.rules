@@ -6,15 +6,18 @@
 //          TV_PlugOffDelayMins minutes (the box needs time to close its apps)
 //
 // The SHIELD is still reachable on its own (sitemap Power row, remote, Google
-// Home, scene10): whatever puts it to sleep cuts the plug too, and the "TV"
-// state follows the SHIELD in both directions - see the two SHIELD rules below.
+// Home): waking it up makes the "TV" state ON. The other direction no
+// longer trusts the SHIELD - the androidtv binding has been seen reporting
+// standby in the middle of a film, which cut the plug while the amplifier was
+// still playing. What ends a session is the amplifier going into standby: see
+// "TV - amplifier went to standby".
 //
 // Both OFF paths end up setting "TV" to OFF, so the plug countdown lives in one
 // rule only ("TV - plug OFF after delay"), and turning the TV back on cancels it.
 //
 // TV_Auto == OFF takes the whole automation out of the way: "TV" then only
 // drives the SHIELD (the old behaviour) and the plug is never touched. The
-// "TV" state keeps following the SHIELD either way, so Alexa never lies.
+// "TV" state keeps following reality either way, so Alexa never lies.
 
 val String LOG = "TV"
 
@@ -22,9 +25,21 @@ val String LOG = "TV"
 val int DEFAULT_SHIELD_DELAY_SECS = 10
 val int DEFAULT_PLUG_OFF_DELAY_MINS = 5
 
+// Above this the amplifier is playing, below it the amplifier is in standby.
+// Same 8 W the "Ampli Acceso" rule (rules/ampli.rules) uses to switch the
+// stereo on and off: that rule is proven, and measured on this amplifier the
+// standby draw sits at 7.4-8.0 W while playing it never drops below 44 W.
+val double AMP_ACTIVE_WATTS = 8
+
+// A single low reading has burned the TV before (a plug reporting 0 W out of
+// nowhere): standby is only believed after the amplifier has stayed below
+// AMP_ACTIVE_WATTS continuously for this long.
+val int AMP_STANDBY_CONFIRM_MINS = 5
+
 // Pending steps of a sequence, if any
 var Timer tvShieldTimer = null
 var Timer tvPlugOffTimer = null
+var Timer tvStandbyConfirmTimer = null
 
 rule "TV - ON"
 when
@@ -88,8 +103,8 @@ then
     }
 end
 
-// The SHIELD can be woken up by other means (sitemap, remote, Google Home,
-// scene10): keep the "TV" state matching reality in both directions.
+// The SHIELD can be woken up by other means (sitemap, remote, Google Home):
+// keep the "TV" state matching reality in both directions.
 rule "TV - SHIELD is ON"
 when
     Item Shield_Power changed to ON
@@ -99,22 +114,77 @@ then
     }
 end
 
-// "changed from ON to OFF" on purpose: at startup, or when the binding
-// reconnects, the SHIELD can report OFF out of nowhere - that must not start a
-// countdown on a TV that is currently being watched.
-rule "TV - SHIELD is OFF"
+// The SHIELD reports its own power over ADB and that has proven unreliable: it
+// can drop to OFF while a film is playing. The amplifier does not lie - when it
+// falls below AMP_ACTIVE_WATTS it is in standby, which means nothing is being
+// watched any more. Only a real fall through the threshold counts, so an
+// amplifier that was never on (watching with the TV speakers, standby draw
+// around 8 W) never ends a session it did not start. And a lone low reading is
+// not enough either (a plug has been seen reporting 0 W out of nowhere): the
+// amplifier must stay below the threshold for AMP_STANDBY_CONFIRM_MINS minutes
+// continuously before the session is ended.
+rule "TV - amplifier went to standby"
 when
-    Item Shield_Power changed from ON to OFF
+    Item tuya03_Power changed
 then
-    // Standby requested while the plug was still warming up
-    if (tvShieldTimer !== null) {
-        logInfo(LOG, "SHIELD went OFF with a wake-up pending - timer dropped")
-        tvShieldTimer.cancel
-        tvShieldTimer = null
+    if (!(previousState instanceof Number) || !(newState instanceof Number)) {
+        return
     }
-    if (TV.state !== OFF) {
-        TV.postUpdate(OFF)
+    val watts = (newState as Number).doubleValue
+    val before = (previousState as Number).doubleValue
+
+    if (watts >= AMP_ACTIVE_WATTS) {
+        // Playing again: a pending standby confirmation is a glitch, drop it
+        if (tvStandbyConfirmTimer !== null) {
+            logInfo(LOG, "Amplifier back to {} W - standby unconfirmed, timer dropped", watts)
+            tvStandbyConfirmTimer.cancel
+            tvStandbyConfirmTimer = null
+        }
+        return
     }
+
+    // Still below, but only a fall through the threshold (from playing) counts:
+    // an amplifier already in standby does not (re)start the countdown.
+    if (before <= AMP_ACTIVE_WATTS) {
+        return
+    }
+
+    if (tvStandbyConfirmTimer !== null) {
+        return
+    }
+    logInfo(LOG, "Amplifier {} W -> {} W: {} min below {} W to confirm standby", before, watts, AMP_STANDBY_CONFIRM_MINS, AMP_ACTIVE_WATTS)
+    tvStandbyConfirmTimer = createTimer(now.plusMinutes(AMP_STANDBY_CONFIRM_MINS), [ |
+        tvStandbyConfirmTimer = null
+
+        val current = tuya03_Power.state
+        if (current instanceof Number && (current as Number).doubleValue >= AMP_ACTIVE_WATTS) {
+            logInfo(LOG, "Standby window over but the amplifier is at {} W - TV untouched", current)
+            return
+        }
+        if (TV.state !== ON) {
+            return
+        }
+
+        logInfo(LOG, "Amplifier below {} W for {} min - standby confirmed - TV OFF, plug OFF", AMP_ACTIVE_WATTS, AMP_STANDBY_CONFIRM_MINS)
+        // Standby requested while the plug was still warming up
+        if (tvShieldTimer !== null) {
+            logInfo(LOG, "Amplifier standby with a wake-up pending - timer dropped")
+            tvShieldTimer.cancel
+            tvShieldTimer = null
+        }
+        // No second countdown: the amplifier went silent on its own, so there
+        // is nothing left playing to give time to - the plug is cut straight
+        // away (and "TV - plug OFF after delay" sees it already OFF and stays
+        // out of the way).
+        if (TV_Auto.state == OFF) {
+            TV.postUpdate(OFF)
+        } else {
+            if (tuya01_switch.state == ON) {
+                tuya01_switch.sendCommand(OFF)
+            }
+            TV.postUpdate(OFF)
+        }
+    ])
 end
 
 rule "TV - plug OFF after delay"
